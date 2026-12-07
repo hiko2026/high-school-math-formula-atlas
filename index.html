@@ -10,6 +10,7 @@
 .model-proof-text{margin:.15rem 0 .65rem!important;line-height:1.8!important}.proof-working{padding:.55rem .65rem;margin:0 0 .7rem;overflow-wrap:anywhere;background:#edf4fb;border-left:2px solid #6d94b6}.proof-working-title{font-weight:700;font-size:.85rem;color:#274563;margin:0 0 .3rem}.proof-step{color:#172e51;font:1.05rem/1.6 Cambria,"Times New Roman",serif}.proof-step+.proof-step{margin-top:.25rem;padding-top:.25rem;border-top:1px solid #d4e1ef}
 .native-math{font-family:"Cambria Math","STIX Two Math","Noto Sans Math",math;line-height:1.45;font-size:1.09em;vertical-align:middle;margin-inline:.06em}.formula,.proof-step{white-space:normal;overflow-x:auto;padding-block:.65em}.proof-step{min-width:0}.inside p{overflow-wrap:anywhere}.inside p .native-math{font-size:1em}.native-math mtext{font-family:inherit}@media(max-width:560px){.native-math{font-size:1em}.formula,.proof-step{scrollbar-width:thin}}
 .de-morgan-display{padding-block:.8em}.de-morgan-row+.de-morgan-row{margin-block-start:.7em}.inside p.de-morgan-reading{margin:.15em 0 0;color:var(--muted);font-size:.94em}
+.set-complement > mrow:first-child{border-top:1.25px solid currentColor;padding-top:.08em}
 </style></head><body>
 <header><div class="wrap"><div class="top"><span class="mark">MATHEMATICS ATLAS</span><div class="langs" aria-label="Language"><button class="btn" id="ja" type="button">日本語</button><button class="btn" id="en" type="button">English</button></div></div><div class="hero"><h1 data-i="title"></h1><p data-i="intro"></p><nav><a href="#grades" data-i="gradeHeading"></a><a href="#featured" data-i="featuredHeading"></a><a href="#atlas" data-i="atlas"></a></nav></div></div></header>
 <main class="wrap">
@@ -121,7 +122,7 @@ function mathRow(raw){
    const start=i;while(i<src.length&&src[i]!=='⟫')i++;
    if(i===src.length){i=start;return mnative('mtext',c)}
    const inner=mathRow(src.slice(start,i++).join(''));
-   const top=mnative('mo','¯');top.setAttribute('stretchy','true');
+   const top=mnative('mspace');top.setAttribute('width','0');top.setAttribute('height','0');top.setAttribute('depth','0');
    const bar=mnative('mover');bar.setAttribute('accent','true');bar.setAttribute('class','set-complement');
    bar.append(inner,top);return bar;
   }
