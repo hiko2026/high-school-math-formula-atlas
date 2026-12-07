@@ -9,6 +9,7 @@
 
 .model-proof-text{margin:.15rem 0 .65rem!important;line-height:1.8!important}.proof-working{padding:.55rem .65rem;margin:0 0 .7rem;overflow-wrap:anywhere;background:#edf4fb;border-left:2px solid #6d94b6}.proof-working-title{font-weight:700;font-size:.85rem;color:#274563;margin:0 0 .3rem}.proof-step{color:#172e51;font:1.05rem/1.6 Cambria,"Times New Roman",serif}.proof-step+.proof-step{margin-top:.25rem;padding-top:.25rem;border-top:1px solid #d4e1ef}
 .native-math{font-family:"Cambria Math","STIX Two Math","Noto Sans Math",math;line-height:1.45;font-size:1.09em;vertical-align:middle;margin-inline:.06em}.formula,.proof-step{white-space:normal;overflow-x:auto;padding-block:.65em}.proof-step{min-width:0}.inside p{overflow-wrap:anywhere}.inside p .native-math{font-size:1em}.native-math mtext{font-family:inherit}@media(max-width:560px){.native-math{font-size:1em}.formula,.proof-step{scrollbar-width:thin}}
+.de-morgan-display{padding-block:.8em}.de-morgan-row+.de-morgan-row{margin-block-start:.7em}.inside p.de-morgan-reading{margin:.15em 0 0;color:var(--muted);font-size:.94em}
 </style></head><body>
 <header><div class="wrap"><div class="top"><span class="mark">MATHEMATICS ATLAS</span><div class="langs" aria-label="Language"><button class="btn" id="ja" type="button">日本語</button><button class="btn" id="en" type="button">English</button></div></div><div class="hero"><h1 data-i="title"></h1><p data-i="intro"></p><nav><a href="#grades" data-i="gradeHeading"></a><a href="#featured" data-i="featuredHeading"></a><a href="#atlas" data-i="atlas"></a></nav></div></div></header>
 <main class="wrap">
@@ -116,6 +117,14 @@ function mathRow(raw){
    if(c==='«'&&parts.length===3){const n=mnative('mmultiscripts');n.append(mnative('mi',parts[1]),mathRow(parts[2]),mnative('none'),mnative('mprescripts'),mathRow(parts[0]),mnative('none'));return n}
    return mnative('mtext',c+parts.join('¦')+end);
   }
+  if(c==='⟪'){
+   const start=i;while(i<src.length&&src[i]!=='⟫')i++;
+   if(i===src.length){i=start;return mnative('mtext',c)}
+   const inner=mathRow(src.slice(start,i++).join(''));
+   const top=mnative('mo','¯');top.setAttribute('stretchy','true');
+   const bar=mnative('mover');bar.setAttribute('accent','true');bar.setAttribute('class','set-complement');
+   bar.append(inner,top);return bar;
+  }
   if(c==='√'){const r=mnative('msqrt');while(src[i]===' ')i++;if(i<src.length)r.append(['(','[','{'].includes(src[i])?group():term());return r}
   if(digit(c)){let n=c;while(digit(src[i])||(src[i]==='.'&&digit(src[i+1])))n+=src[i++];return mnative('mn',n)}
   if(vars.test(c)&&!supGlyph[c]&&!subGlyph[c]){
@@ -166,7 +175,7 @@ function mathRow(raw){
 }
 function makeup(el,formula){
  // Keep explanatory sentences and clause breaks wrappable; style each mathematical run natively.
- const source=String(formula);
+ const source=String(formula).replaceAll('（','(').replaceAll('）',')');
  if(/^[A-Za-z]{3,} [A-Za-z]{2,} /.test(source)&&!/[=⇔⇒∑∫√₀-₉²³]/.test(source)){el.append(document.createTextNode(source));return}
  const segments=source.split(/(；|;|。|\.(?=\s|$)|\n)/u);
  for(const [idx,s] of segments.entries()){
@@ -183,6 +192,27 @@ function makeup(el,formula){
 
 const fLocal = {'対辺':'opposite','斜辺':'hypotenuse','隣辺':'adjacent','対応する長さ / length ratio':'length ratio','面積比 / area ratio':'area ratio','平均 / mean':'mean','共分散 / covariance':'covariance','の余り / remainder':' remainder','は因数 / is a factor':'is a factor','頂点 / vertex':'vertex','増加 / increasing':'increasing','減少 / decreasing':'decreasing','偶関数 / even':'even','奇関数 / odd':'odd','漸近線 / asymptotes':'asymptotes'};
 function localFormula(s){for(const [ja,en] of Object.entries(fLocal))s=s.replaceAll(ja,lang==='en'?en:ja.split(' / ')[0]);return s}
+function deMorganNotation(s){
+ return s.replace(/\(([AB]∪[AB]|[AB]∩[AB])\)ᶜ/g,'⟪$1⟫').replace(/([AB])ᶜ/g,'⟪$1⟫');
+}
+function deMorganDisplay(box,source){
+ const readings=lang==='en'
+ ? ['Not in A or B means not in A and not in B.','Not in both A and B means not in A or not in B.']
+ : ['「A または B」に入らない ＝ A にも B にも入らない','「A かつ B」に入らない ＝ A に入らないか、B に入らない'];
+ box.classList.add('de-morgan-display');
+ deMorganNotation(source).split('；').forEach((expr,i)=>{
+  const line=add(box,'div',undefined,'de-morgan-row');
+  makeup(line,expr);
+  add(line,'p',readings[i],'de-morgan-reading');
+ });
+}
+function deMorganProofParagraph(parent,s){
+ const p=add(parent,'p',undefined,'model-proof-text');
+ for(const part of s.split(/(\(A[∪∩]B\)ᶜ=Aᶜ[∩∪]Bᶜ)/)){
+  if(part.includes('ᶜ'))makeup(p,deMorganNotation(part));
+  else p.append(document.createTextNode(part));
+ }
+}
 function render(){
  const keep=new Map([...$('cards').querySelectorAll('details.card[open]')].map(el=>[el.dataset.id,['.study-proof','.study-practice','.study-answer'].map(sel=>!!el.querySelector(sel)?.open)]));
  $('tabs').replaceChildren();for(let i=0;i<4;i++){const b=add($('tabs'),'button',(i?t('year')(i):t('all'))+' · '+[107,33,44,30][i],'btn');b.setAttribute('aria-pressed',i===yr);b.onclick=()=>{yr=i;topic='';render()}}
@@ -193,18 +223,18 @@ function render(){
  const tokens=clean($('q').value.trim()).split(/\s+/).filter(Boolean);
  const matches=entries.filter(r=>{if(topic&&r.cat!==topic)return false;const hay=clean([r.cat,category[r.cat],r.j,r.e,r.f,r.jn,r.en,aliases[r.j]||'',aliases[r.cat]||''].join(' '));return tokens.every(w=>hay.includes(w))});
  const frag=document.createDocumentFragment();
- for(const r of matches){const card=add(frag,'details',undefined,'card');card.dataset.id=r.id;card.open=keep.has(String(r.id));const sum=add(card,'summary');const box=add(sum,'div');add(box,'div',t('year')(r.y)+' / '+(lang==='en'?category[r.cat]:r.cat),'badge');add(box,'h3',lang==='en'?r.e:r.j);const inside=add(card,'div',undefined,'inside');makeup(add(inside,'div',undefined,'formula'),localFormula(r.f));const p=add(inside,'p');add(p,'strong',t('check')+'：');p.append(lang==='en'?r.en:r.jn);const ex=add(inside,'p');add(ex,'strong',t('example')+'：');makeup(ex,lang==='en'?r.xe:r.xj);
+ for(const r of matches){const card=add(frag,'details',undefined,'card');card.dataset.id=r.id;card.open=keep.has(String(r.id));const sum=add(card,'summary');const box=add(sum,'div');add(box,'div',t('year')(r.y)+' / '+(lang==='en'?category[r.cat]:r.cat),'badge');add(box,'h3',lang==='en'?r.e:r.j);const inside=add(card,'div',undefined,'inside');const formulaBox=add(inside,'div',undefined,'formula');if(r.id===9)deMorganDisplay(formulaBox,r.f);else makeup(formulaBox,r.id===5?'√(a) · √(b) = √(ab)':localFormula(r.f));const p=add(inside,'p');add(p,'strong',t('check')+'：');p.append(lang==='en'?r.en:r.jn);const ex=add(inside,'p');add(ex,'strong',t('example')+'：');makeup(ex,lang==='en'?r.xe:r.xj);
  const needs=r.study[lang];
  const derivation=add(inside,'details',undefined,'study-panel study-proof');
  add(derivation,'summary',t(r.study.definition?'defProof':'proof'));
- add(derivation,'p',needs[0],'model-proof-text');
+ if(r.id===9)deMorganProofParagraph(derivation,needs[0]);else add(derivation,'p',needs[0],'model-proof-text');
  const working=add(derivation,'div',undefined,'proof-working');
  add(working,'div',t('proofWorking'),'proof-working-title');
- for(const step of r.study.working)makeup(add(working,'div',undefined,'proof-step'),localFormula(step));
+ for(const step of r.study.working)makeup(add(working,'div',undefined,'proof-step'),r.id===9?deMorganNotation(step):localFormula(step));
  const exercise=add(inside,'details',undefined,'study-panel study-practice');
  add(exercise,'summary',t('practice'));
  add(exercise,'p',t('fillBlank'),'study-instruction');
- makeup(add(exercise,'div',undefined,'formula study-exercise'),needs[1]);
+ makeup(add(exercise,'div',undefined,'formula study-exercise'),r.id===9?deMorganNotation(needs[1]):needs[1]);
  const answer=add(exercise,'details',undefined,'study-answer');
  add(answer,'summary',t('answer'));
  makeup(add(answer,'p'),needs[2]);
